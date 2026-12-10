@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="GadoGeometry — original games you can play in your browser.">
-  <title>GadoGeometry | Play something different</title>
+  <meta name="description" content="GadoGames — original games you can play in your browser.">
+  <title>GadoGames | Play something different</title>
   <link rel="icon" href="branding/gado.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-  <header class="header"><div class="shell nav"><a class="brand" href="index.html"><span class="mark">G</span> Gado<span>Geometry</span></a><nav aria-label="Main navigation"><a href="#library">Games</a><a href="#about">About</a></nav><span class="online"><i></i> Browser arcade</span></div></header>
+  <header class="header"><div class="shell nav"><a class="brand" href="index.html"><span class="mark">G</span> Gado<span>Games</span></a><nav aria-label="Main navigation"><a href="#library">Games</a><a href="#about">About</a></nav><span class="online"><i></i> Browser arcade</span></div></header>
   <main class="shell">
     <section class="hero" aria-labelledby="headline">
       <div class="hero-copy"><div class="eyebrow">THE INDEPENDENT ARCADE</div><h1 id="headline">Your next<br>favorite <em>game.</em></h1><p>Discover original games, challenge your rivals and beat your personal best. Play right in your browser.</p><a class="button" href="#library">Explore games <span aria-hidden="true">→</span></a><div class="meta">Free to play <span>·</span> No game installation</div></div>
@@ -23,9 +23,9 @@
         <article class="game" data-category="arcade" data-name="star drift space survival arcade"><a class="cover drift" href="games/star-drift/index.html"><img src="branding/star-drift.svg" alt="Star Drift logo"></a><div class="game-info"><div class="tag">ARCADE · 1 PLAYER · BONUS DEMO</div><h3>Star Drift</h3><p>Navigate a starfield, dodge asteroids and see how long you can survive.</p><a class="button" href="games/star-drift/index.html">▶ &nbsp; Play game</a></div></article>
       </div><p id="empty" hidden>No games match your search. Try another title or category.</p>
     </section>
-    <section id="about" class="about"><div><div class="eyebrow">BUILT FOR PLAY</div><h2>One site. More adventures.</h2><p>GadoGeometry is an independent game collection built with HTML, CSS and JavaScript. New browser games can be added as the library grows.</p></div><div class="about-note"><strong>How to play</strong><p>Choose a game, open its page, and follow its controls. A keyboard is recommended for Limit Break.</p></div></section>
+    <section id="about" class="about"><div><div class="eyebrow">BUILT FOR PLAY</div><h2>One site. More adventures.</h2><p>GadoGames is an independent game collection built with HTML, CSS and JavaScript. New browser games can be added as the library grows.</p></div><div class="about-note"><strong>How to play</strong><p>Choose a game, open its page, and follow its controls. A keyboard is recommended for Limit Break.</p></div></section>
   </main>
-  <footer class="shell"><span>GadoGeometry · Independent arcade</span><a href="#">Back to top ↑</a></footer>
+  <footer class="shell"><span>GadoGames · Independent arcade</span><a href="#">Back to top ↑</a></footer>
 <script>
 (async()=>{try{const r=await fetch('/api/session',{cache:'no-store'});if(!r.ok){location.replace('/login.html');return}const u=await r.json(),bar=document.createElement('div');bar.style.cssText='padding:12px 20px;background:#263c34;display:flex;gap:16px;align-items:center;flex-wrap:wrap';const msg=document.createElement('strong');msg.textContent=u.greeting;bar.append(msg);if(u.role==='owner'){const a=document.createElement('a');a.href='/admin.html';a.textContent='Admin dashboard';bar.append(a)}const b=document.createElement('button');b.textContent='Log out';b.style.cssText='padding:8px;border-radius:6px;cursor:pointer';b.onclick=async()=>{const x=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(x.ok)location.replace('/login.html');else b.textContent='Try again'};bar.append(b);document.body.prepend(bar)}catch{}})();
 </script></body>
