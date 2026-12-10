@@ -26,5 +26,7 @@
     <section id="about" class="about"><div><div class="eyebrow">BUILT FOR PLAY</div><h2>One site. More adventures.</h2><p>GadoGeometry is an independent game collection built with HTML, CSS and JavaScript. New browser games can be added as the library grows.</p></div><div class="about-note"><strong>How to play</strong><p>Choose a game, open its page, and follow its controls. A keyboard is recommended for Limit Break.</p></div></section>
   </main>
   <footer class="shell"><span>GadoGeometry · Independent arcade</span><a href="#">Back to top ↑</a></footer>
-</body>
+<script>
+(async()=>{try{const r=await fetch('/api/session',{cache:'no-store'});if(!r.ok){location.replace('/login.html');return}const u=await r.json(),bar=document.createElement('div');bar.style.cssText='padding:12px 20px;background:#263c34;display:flex;gap:16px;align-items:center;flex-wrap:wrap';const msg=document.createElement('strong');msg.textContent=u.greeting;bar.append(msg);if(u.role==='owner'){const a=document.createElement('a');a.href='/admin.html';a.textContent='Admin dashboard';bar.append(a)}const b=document.createElement('button');b.textContent='Log out';b.style.cssText='padding:8px;border-radius:6px;cursor:pointer';b.onclick=async()=>{const x=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(x.ok)location.replace('/login.html');else b.textContent='Try again'};bar.append(b);document.body.prepend(bar)}catch{}})();
+</script></body>
 </html>
