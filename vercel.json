@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --no-audit --no-fund",
+  "buildCommand": "node --test tests/membership.test.cjs && mkdir -p public && printf 'Protected site' > public/health.txt",
+  "outputDirectory": "public",
+  "functions": {
+    "api/site.js": {
+      "includeFiles": "GadoGeometry_Part_*/**"
+    }
+  },
+  "routes": [
+    {
+      "src": "^/(.*)$",
+      "dest": "/api/site?path=$1"
+    }
+  ]
+}
