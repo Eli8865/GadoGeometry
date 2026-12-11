@@ -11,10 +11,11 @@
   }
   function archive(record){try{storage.setItem(backupKey+':conflict',JSON.stringify(record))}catch(e){storageFailed=true}}
   function read(key){try{return JSON.parse(storage.getItem(key))}catch(e){return null}}
-  async function load(legacyKey){
+  async function load(legacyKey,accountId){
    const response=await request('GET');
    if(!response.ok)throw Error(response.status===401?'Sign in again to load your account save.':'Account save unavailable. Reload to retry; existing progress is safe.');
    const data=await response.json();
+   if(data.accountId!==accountId||typeof data.scope!=='string'||!data.scope)throw Error('Account changed. Reload the game to continue.');
    scope=data.scope;revision=data.revision;backupKey='gado-athenyx-cloud-v1:'+scope;
    baseline=data.state?normalize(data.state):null;
    const local=read(backupKey);let recovered=false,conflict=false;
