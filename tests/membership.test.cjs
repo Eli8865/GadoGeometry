@@ -158,3 +158,33 @@ test('member password change and owner reset revoke old sessions and require cor
 test('registration, account settings and owner dashboard scripts parse',async()=>{
  for(const page of ['login.html','account.html','admin.html']){const html=await fs.readFile(path.join(gameRoot,'..','..',page),'utf8');for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);}
 });
+
+test('real Blob adapter accepts weak read ETags and retains conditional writes',async()=>{
+ const {makeBlobStore}=require('../api/site.js');
+ const blobs=new Map();let serial=0;
+ const sdk={async get(name,opts){
+  assert.equal(opts.access,'private');assert.equal(opts.useCache,false);
+  const b=blobs.get(name);return b?{statusCode:200,stream:new Response(b.body).body,blob:{etag:'W/'+b.etag}}:null;
+ },async put(name,body,opts){
+  const old=blobs.get(name);
+  assert.equal(opts.access,'private');assert.equal(opts.addRandomSuffix,false);
+  if(old&&(!opts.allowOverwrite||opts.ifMatch!==old.etag)){const e=new Error('ETag mismatch');e.name='BlobPreconditionFailedError';throw e}
+  if(!old&&opts.ifMatch){const e=new Error('ETag mismatch');e.name='BlobPreconditionFailedError';throw e}
+  blobs.set(name,{body,etag:'"'+(++serial)+'"'});
+ }};
+ const store=makeBlobStore(async()=>sdk),handler=makeHandler(store,{GADO_OWNER_PASSWORD:ownerPassword,GADO_SESSION_SECRET:key});
+ async function req(route,body,cookie=''){const out={headers:{},status:200};const res={setHeader(k,v){out.headers[k.toLowerCase()]=v},status(n){out.status=n;return this},json(v){out.body=v;return this},end(v){out.body=v;return this}};await handler({method:body?'POST':'GET',body,headers:{host:'test.invalid',origin:'https://test.invalid',cookie},query:{path:route},url:'/'+route},res);return out}
+ const p='fixture-registration-password-456';
+ const ownerLogin=await req('api/login',{username:owner,password:ownerPassword});assert.equal(ownerLogin.status,200);
+ const oc=ownerLogin.headers['set-cookie'].split(';')[0];
+ assert.equal((await req('api/register',{id:'newplayer',name:'New Player',password:p})).status,201);
+ assert.equal((await req('api/requests',{id:'newplayer',action:'approve'},oc)).status,200);
+ assert.equal((await req('api/members',{action:'save',id:'newplayer',name:'Edited Player',greeting:'Updated',password:''},oc)).status,200);
+ const login=await req('api/login',{username:'newplayer',password:p});assert.equal(login.status,200);assert.equal(login.body.name,'Edited Player');
+ assert.equal((await req('api/members',{action:'save',id:'newplayer',name:'Edited Player',password:'fixture-reset-password-567'},oc)).status,200);
+ assert.equal((await req('api/login',{username:'newplayer',password:p})).status,401);
+ assert.equal((await req('api/login',{username:'newplayer',password:'fixture-reset-password-567'})).status,200);
+ const old=await store.read('membership/v1/members.json');await store.write('membership/v1/members.json',old.data,old.etag);
+ await assert.rejects(store.write('membership/v1/members.json',{},old.etag),e=>e.conflict===true);
+ assert.equal((await store.read('membership/v1/members.json')).data.newplayer.name,'Edited Player');
+});
