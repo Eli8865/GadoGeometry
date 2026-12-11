@@ -256,3 +256,23 @@ test('Athenyx browser assets parse, sprite sheet has all dimensions, and game is
  const oc=a.getCookie(await a.login(owner,ownerPassword));assert.equal((await a.request(route,{cookie:oc})).status,200);
  const library=(await a.request('index.html',{cookie:oc})).body.toString();assert.ok(library.includes('/games/athenyx/index.html'));assert.ok(library.includes('/games/limit-break/index.html'));assert.ok(library.includes('/games/star-drift/index.html'));
 });
+
+test('Athenyx summoning hall uses intact original artwork and renders labeled results',async()=>{
+ const html=await fs.readFile(path.join(athenyxRoot,'index.html'),'utf8');
+ assert.match(html,/src="summoning-art.js"/);
+ for(const id of ['hallTitle','hallGold','standardArt','specialArt','resultSummary','results'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const [banner,count] of [['standard',1],['standard',10],['special',1],['special',10]])assert.ok(html.includes('data-banner="'+banner+'" data-count="'+count+'"'));
+ const elements=new Map();
+ class Element{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.styles={};this.style={setProperty:(k,v)=>this.styles[k]=v};const classes=new Set();this.classList={add:(k)=>classes.add(k),remove:(k)=>classes.delete(k),contains:(k)=>classes.has(k)}}append(...children){this.children.push(...children)}replaceChildren(...children){this.children=children}setAttribute(k,v){this.attrs[k]=v}}
+ const doc={documentElement:new Element('html'),getElementById:id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id)},createElement:tag=>new Element(tag),querySelectorAll:()=>[]};
+ const context=vm.createContext({window:{Athenyx},document:doc});
+ vm.runInContext(await fs.readFile(path.join(athenyxRoot,'summoning-art.js'),'utf8'),context);
+ const expected={hall:[152046,'56ef55096d962e697fbf001ae697ad4aef6397e690e4ad44193923ebda0f018c'],standard:[108206,'a7924d53c404ecf9fda217c936af7cd22efc13aa4f649c7d4ecc247229f3b776'],special:[83532,'6ddb678f1c9e4e31901e8f648f7c72b8439e1b1c1b0be8a729785f8de5e3eadb'],frame:[18686,'f5652636e5e7ea894dd205e2ed9fcbf5d35ccc18f4b61806c752b4544de748a7']};
+ for(const [name,[size,hash]] of Object.entries(expected)){const data=context.window.ATHENYX_HALL[name];assert.match(data,/^data:image\/webp;base64,/);const buf=Buffer.from(data.split(',')[1],'base64');assert.equal(buf.length,size,name);assert.equal(buf.toString('ascii',8,12),'WEBP');assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),hash,name)}
+ const js=await fs.readFile(path.join(athenyxRoot,'game.js'),'utf8');vm.runInContext(js.replace(/\ninit\(\);\s*$/,''),context);
+ vm.runInContext('initSummoningArt(); renderWallet(); renderSummoningResults([{i:1,isNew:true},{i:16,isNew:false},{i:-1,isNew:false}]);',context);
+ assert.equal(elements.get('standardArt').src,context.window.ATHENYX_HALL.standard);assert.equal(elements.get('specialArt').src,context.window.ATHENYX_HALL.special);assert.ok(doc.documentElement.styles['--hall-art']);assert.ok(doc.documentElement.styles['--summon-frame']);assert.equal(elements.get('hallGold').textContent,'0');
+ const cards=elements.get('results').children;assert.equal(cards.length,3);assert.equal(cards[0].children[1].textContent,Athenyx.roster[1].name);assert.equal(cards[0].children[2].textContent,Athenyx.roster[1].tier);assert.equal(cards[0].children[3].textContent,'New warrior');assert.equal(cards[1].dataset.tier,'Secret');assert.equal(cards[1].children[3].textContent,'Already owned');assert.equal(cards[2].children[1].textContent,'No unlock');assert.equal(elements.get('resultSummary').textContent,'3 summons · 1 new');
+ vm.runInContext('clearSummoningResults()',context);assert.equal(elements.get('resultSummary').textContent,'No results yet');assert.ok(elements.get('results').classList.contains('empty-results'));
+ const a=setup();assert.equal((await a.request('games/athenyx/summoning-art.js')).status,303);const c=a.getCookie(await a.login(owner,ownerPassword));assert.equal((await a.request('games/athenyx/summoning-art.js',{cookie:c})).status,200);
+});
