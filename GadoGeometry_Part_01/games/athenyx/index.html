@@ -36,6 +36,45 @@
 #summoning details{margin-top:20px;padding:15px;background:#170e2a;border:1px solid #5b417e;border-radius:10px}
 #summoning details p{margin-top:12px}
 @media(max-width:760px){#summoning{background-size:100% 100%,auto 480px}.hall-heading{padding-top:18px;margin-bottom:20px}#summoning .banner-grid{grid-template-columns:1fr}.banner-body p{min-height:0}.banner-illustration{aspect-ratio:16/9}#summoning .summons{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}.banner-body{padding:13px 6px 7px}}
+
+/* Reroll chamber: shared original cosmic artwork, with a new training layout. */
+#training{position:relative;isolation:isolate;overflow:hidden;padding:clamp(14px,3vw,30px);border-color:#a183d8;background:#130b25;background-image:linear-gradient(180deg,#130b2540,#130b25e8 48%,#130b25 100%),var(--hall-art);background-position:top center;background-repeat:no-repeat;background-size:100% 100%,100% auto;box-shadow:0 0 35px #6b3da52b}
+#training .hall-heading{margin-bottom:22px;padding-top:clamp(16px,3vw,30px)}
+.chamber-wallet{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.chamber-wallet .hall-gold{margin-top:12px}
+.chamber-grid{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.65fr);gap:clamp(14px,2vw,24px);align-items:start}
+.chamber-card{min-width:0;padding:clamp(14px,2vw,22px);border:1px solid #9e7cc9;border-radius:14px;background:linear-gradient(145deg,#30204aef,#150c26f5);box-shadow:inset 0 0 0 3px #bda0ff12,0 12px 25px #08041666}
+.chamber-card h3{font:700 23px Georgia,serif;color:var(--gold)}
+.chamber-portrait-frame{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1;width:min(280px,100%);margin:16px auto;background:radial-gradient(circle,#5b389480,transparent 68%)}
+.chamber-portrait-frame::before,.chamber-portrait-frame::after{content:"";position:absolute;z-index:-1;inset:6%;border:1px solid #c8a2fa90;border-radius:50%;pointer-events:none}
+.chamber-portrait-frame::after{inset:1%;border:2px dashed #d0b6ff70;animation:chamber-orbit 48s linear infinite}
+@keyframes chamber-orbit{to{transform:rotate(360deg)}}
+.chamber-portrait-frame .sprite{width:86%;border:1px solid var(--rarity);box-shadow:0 0 24px #a584ff44}
+#trainName{font:700 25px Georgia,serif;text-align:center;color:var(--gold)}
+#trainTier{display:block;text-align:center;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:5px 0 18px;color:var(--rarity)}
+#training label{display:block;color:#dfc8f9;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+#trainCharacter{width:100%;font:inherit;padding:12px;border:1px solid #9c7dc7;border-radius:9px;background:#190e2b;color:var(--ink)}
+#trainInfo{margin:13px 0;color:#e2d4f2;font-size:13px}
+.chamber-actions .reroll-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#training .reroll-card{position:relative;min-height:142px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:14px;border-radius:10px;border:1px solid #9c7dc7;background:linear-gradient(150deg,#543378,#241537 65%);box-shadow:inset 0 0 0 2px #d2a7ff13;text-align:left}
+#training .reroll-card:hover:not(:disabled){background:linear-gradient(150deg,#66458b,#30204b);border-color:#f4d88b}
+#training .reroll-card:disabled{opacity:.55}
+.reroll-symbol{color:#e6ca92;font-size:24px;line-height:1}
+#training .reroll-card b{font:700 18px Georgia,serif;color:#ffe8b6;overflow-wrap:anywhere}
+#training .reroll-card .current-value{color:#e6d5fc;font-size:15px;font-weight:700;margin:2px 0}
+#training .reroll-card small{color:#c9b6e3;font-size:12px}
+.chamber-convert{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:15px;border:1px solid #755696;background:#180f2a;border-radius:10px}
+.chamber-convert strong{color:#f4d88b}.chamber-convert p{font-size:12px}
+#training #convert{background:linear-gradient(150deg,#624481,#392650);color:#f9e8c7;border-color:#c09d6d}
+.chamber-result{margin-top:16px;padding:16px;border:1px solid #8864ad;background:#170d2b;border-radius:10px}
+.chamber-result h3{font-size:20px}.result-comparison{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:9px 0;color:#d4c3e8}.result-comparison strong{color:#f5e9ff;font-size:19px}.result-comparison span{color:var(--muted)}
+.chamber-result .result-value{color:var(--result-color,#e8d6ff)}
+.chamber-result[data-shown="true"]{border-color:var(--result-color,#9c7dc7)}
+@keyframes chamber-reveal{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.chamber-result.revealed{animation:chamber-reveal .24s ease-out}
+.chamber-note{font-size:12px;margin-top:14px;color:#cfbfe4}
+@media(max-width:760px){#training{background-size:100% 100%,auto 480px}.chamber-grid{grid-template-columns:1fr}.chamber-portrait-frame{width:min(220px,100%)}#training .reroll-card{padding:12px;min-height:128px}}
+@media(max-width:370px){.chamber-actions .reroll-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.chamber-portrait-frame::after,.chamber-result.revealed{animation:none}}
 </style><script defer src="portraits.js"></script><script defer src="summoning-art.js"></script><script defer src="engine.js"></script><script defer src="game.js"></script></head><body><main>
 <header><div><a href="/">← GadoGames library</a><div class="brand">Fantasy collection / Browser edition</div><h1>Warriors of the Athenyx</h1><p>Collect warriors. Strengthen your roster.</p></div><div class="wallet"><div><small>Gold</small><strong id="gold">0</strong><span id="income" class="rate"></span></div><div><small>Rerolls</small><strong id="rerolls">0</strong></div><div><small>Collection</small><strong id="owned">1 / 17</strong></div></div></header>
 <div id="loading" class="panel" role="status">Loading your account and collection…</div>
@@ -50,6 +89,20 @@
 </div>
 <section class="summon-results" aria-labelledby="resultTitle"><div class="sectionhead"><h3 id="resultTitle">Summon results</h3><small id="resultSummary">No results yet</small></div><div id="results" class="summons empty-results"><p>No summons yet. Your results will appear here.</p></div></section>
 <details><summary>Summon probabilities</summary><p>Original executable's thresholds retained. Both ten-summon options use the standard table.</p><table><thead><tr><th>Rarity</th><th>Standard / ten</th><th>Special single</th></tr></thead><tbody><tr><td>Common</td><td>59.9%</td><td>19.9%</td></tr><tr><td>Rare</td><td>27.5%</td><td>35%</td></tr><tr><td>Epic</td><td>11.5%</td><td>35%</td></tr><tr><td>Legendary</td><td>1%</td><td>10%</td></tr><tr><td>Secret</td><td>0.09%</td><td>0.09%</td></tr><tr><td>No unlock</td><td>0.01%</td><td>0.01%</td></tr></tbody></table></details></section>
-<section id="training" class="panel" hidden><div class="brand">Reroll chamber</div><h2>Customize your warrior</h2><label for="trainCharacter">Warrior</label> <select id="trainCharacter" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:#170e24;color:var(--ink);max-width:100%"></select><p id="trainInfo" style="margin-top:12px"></p><div class="reroll-grid"><button data-kind="trait"><b>Reroll trait</b><small>1 reroll</small></button><button data-kind="class"><b>Reroll class</b><small>5 rerolls</small></button><button data-kind="gold"><b>Gold stat</b><small>100 gold</small></button><button data-kind="rate"><b>Rate stat</b><small>100 gold</small></button><button data-kind="affinity"><b>Affinity stat</b><small>100 gold</small></button></div><button id="convert">Convert 1,000 gold → 1 reroll</button><p style="margin-top:12px">Traits range from Commoner to Monarch. Gold, Rate and Affinity stats range from 1 to 6. Class and Affinity affect roster gold production.</p></section>
+<section id="training" class="panel" hidden aria-labelledby="chamberTitle">
+<div class="hall-heading"><div class="brand">The Athenyx · Chamber of refinement</div><h2 id="chamberTitle">Reroll Chamber</h2><p>Choose an unlocked warrior, inspect their attributes and refine their build.</p><div class="chamber-wallet"><div class="hall-gold"><span aria-hidden="true">◆</span><span>Gold</span><strong id="chamberGold">0</strong></div><div class="hall-gold"><span aria-hidden="true">✧</span><span>Rerolls</span><strong id="chamberRerolls">0</strong></div></div></div>
+<div class="chamber-grid">
+<article class="chamber-card"><div class="brand">Selected warrior</div><div id="chamberFrame" class="chamber-portrait-frame"><div id="rerollPortrait" class="sprite" role="img"></div></div><h3 id="trainName">Kale</h3><small id="trainTier">Common</small><label for="trainCharacter">Choose warrior</label><select id="trainCharacter"></select><p id="trainInfo"></p><div id="trainStats" class="stats"></div><p id="trainIncome"></p></article>
+<article class="chamber-card chamber-actions"><h3>Warrior refinement</h3><p>Each reroll replaces the current attribute and may leave it unchanged or make it lower.</p>
+<div class="reroll-grid">
+<button type="button" class="reroll-card" data-kind="trait"><span class="reroll-symbol" aria-hidden="true">✦</span><b>Trait</b><span class="current-value" id="valueTrait">Commoner</span><small>Reroll · 1 reroll</small></button>
+<button type="button" class="reroll-card" data-kind="class"><span class="reroll-symbol" aria-hidden="true">◇</span><b>Class</b><span class="current-value" id="valueClass">Warrior</span><small>Reroll · 5 rerolls</small></button>
+<button type="button" class="reroll-card" data-kind="gold"><span class="reroll-symbol" aria-hidden="true">◎</span><b>Gold stat</b><span class="current-value" id="valueGold">1 / 6</span><small>Reroll · 100 gold</small></button>
+<button type="button" class="reroll-card" data-kind="rate"><span class="reroll-symbol" aria-hidden="true">⬡</span><b>Rate stat</b><span class="current-value" id="valueRate">1 / 6</span><small>Reroll · 100 gold</small></button>
+<button type="button" class="reroll-card" data-kind="affinity"><span class="reroll-symbol" aria-hidden="true">✧</span><b>Affinity</b><span class="current-value" id="valueAffinity">1 / 6</span><small>Reroll · 100 gold</small></button>
+</div>
+<div class="chamber-convert"><div><strong>Gold exchange</strong><p>Convert earned in-game gold into a reroll.</p></div><button id="convert" type="button">1,000 gold → 1 reroll</button></div>
+<div id="rerollResult" class="chamber-result" role="status" aria-live="polite" data-shown="false"><h3 id="rerollResultTitle">Reroll result</h3><div class="result-comparison" id="rerollComparison" hidden><strong id="rerollBefore"></strong><span aria-hidden="true">→</span><strong id="rerollAfter" class="result-value"></strong></div><p id="rerollMessage">Your last change will appear here.</p></div>
+<p class="chamber-note">Traits range from Commoner to Monarch. Stats range from 1 to 6. Only earned in-game gold and rerolls are used. Class and Affinity affect gold production.</p></article></div></section>
 <p id="status" class="status" role="status" aria-live="polite"></p><footer class="foot"><span id="saveStatus">Progress saves in this browser for your GadoGames account.</span><button id="reset">Reset game progress</button></footer></div>
 </main></body></html>
