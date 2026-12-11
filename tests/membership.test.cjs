@@ -58,3 +58,37 @@ test('Limit Break keeps the last visible fighter while a new frame is loading or
  vm.runInContext("for(let i=0;i<40;i++)image('extra'+i)",ctx);
  assert.equal(vm.runInContext('activeSpriteLoads<=MAX_SPRITE_LOADS&&spriteQueue.length>0',ctx),true);
 });
+
+test('original Limit Break campaign, dialogue and Ability Forge run in the browser script',async()=>{
+ const html=await gameSource(),art=JSON.parse(html.split('window.ART=')[1].split(';</script>')[0]),source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+ class Element{
+  constructor(){this.children=[];this.value='';this.hidden=false;this.style={setProperty(){}};this.classList={toggle(){}};this.parentElement={hidden:false};this.disabled=false}
+  append(...v){this.children.push(...v)}
+  replaceChildren(...v){this.children=v}
+  add(o){this.children.push(o);if(this.children.length===1)this.value=String(o.value)}
+  getContext(){return {}}
+  addEventListener(){}
+  focus(){}
+  showModal(){this.open=true}
+  close(){this.open=false}
+ }
+ const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id)};
+ get('mode').value='cpu';get('race').value='0';get('heroName').value='Astral Guardian';get('stage').value='sunset';get('difficulty').value='1';
+ const context=vm.createContext({window:{ART:art,addEventListener(){},scrollTo(){}},document:{getElementById:get,createElement:()=>new Element()},Option:class{constructor(text,value){this.text=text;this.value=value}},Image:class{},confirm:()=>true,requestAnimationFrame(){},performance:{now:()=>0},setTimeout:()=>1,clearTimeout:()=>{}});
+ vm.runInContext(source,context);
+ const result=vm.runInContext(`
+ const output=[];
+ output.push(roster.length===12,chapters.map(c=>c[1]).join(',')==='0,1,2,0,1,2',traits.length===8);
+ const m=getMove(roster[0],{blast:{pattern:1,name:'Test',focus:1,color:'#00ffff'}},false);
+ output.push(m.name==='Test',m.cost===5,Math.abs(m.damage-4.5)<1e-9,m.color==='#00ffff');
+ $('mode').value='story';$('race').value='2';refresh();output.push(p1===2,p2===0,formsUnlocked()===0);
+ chapter=1;refresh();output.push(p2===1,formsUnlocked()===1);
+ openForge();output.push($('forge').open,$('forgeSlots').children.length===2);$('forgeSave').onclick();output.push(!!storyLoadout);
+ start(true);output.push($('introDialog').open);$('introNext').onclick();$('introSkip').onclick();output.push(playing,fighters[0].r.id==='raien',fighters[1].r.id==='ranji');
+ output.push(orbHits({x:200,y:40,r:10},{x:100,y:100},0,40));
+ fighters[0].hp=100;fighters[1].hp=0;end();output.push(chapter===2,finished);
+ chapter=5;fighters[0].hp=100;fighters[1].hp=0;end();output.push(storyComplete,chapter===6);
+ `,context);
+ const checks=vm.runInContext('output',context);
+ assert.ok(checks.every(Boolean),JSON.stringify(checks));
+});
