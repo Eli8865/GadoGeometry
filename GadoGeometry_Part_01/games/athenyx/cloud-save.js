@@ -3,7 +3,7 @@
  const clone=v=>JSON.parse(JSON.stringify(v));
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  function createCloud({request,storage,uuid,initial,normalize,onStatus=()=>{},onBlocked=()=>{}}){
-  let scope,revision=null,baseline=null,current=null,pending=null,inflight=null,blocked=false,storageFailed=false,backupKey='';
+  let scope,revision=null,baseline=null,current=null,pending=null,inflight=null,queued=false,blocked=false,storageFailed=false,backupKey='';
   function status(text){onStatus(text+(storageFailed?' Browser backup unavailable.':''))}
   function persist(){
    if(!backupKey||!current)return;
@@ -34,7 +34,7 @@
   function change(value){if(blocked)return;current=clone(value);persist();status('Changes pending account save…')}
   async function flush(){
    if(blocked||!scope||!current)return false;
-   if(inflight)return inflight;
+   if(inflight){queued=true;return inflight}
    if(!pending&&same(current,baseline)){status('Progress saved to your account.');return true}
    if(!pending)pending={scope,baseRevision:revision,revision:uuid(),state:clone(current)};
    persist();
@@ -50,9 +50,9 @@
      const data=await res.json();if(data.revision!==packet.revision)throw Error('Invalid save acknowledgement');
      revision=data.revision;baseline=clone(packet.state);pending=null;persist();
      status(same(current,baseline)?'Progress saved to your account.':'Changes pending account save…');return true
-    }catch(e){status('Account save not confirmed. Retrying automatically; progress backed up locally.');return false}
+    }catch(e){status(storageFailed?'Account save not confirmed. Keep this page open while retrying.':'Account save not confirmed. Retrying automatically; progress backed up locally.');return false}
    })();
-   try{return await inflight}finally{inflight=null}
+   let success=false;try{success=await inflight;return success}finally{inflight=null;const again=queued;queued=false;if(success&&again&&!blocked&&!same(current,baseline))void flush()}
   }
   return {load,change,flush,isBlocked:()=>blocked,isDirty:()=>!same(current,baseline)};
  }
