@@ -84,11 +84,22 @@ test('original Limit Break campaign, dialogue and Ability Forge run in the brows
  $('mode').value='story';$('race').value='2';refresh();output.push(p1===2,p2===0,formsUnlocked()===0);
  chapter=1;refresh();output.push(p2===1,formsUnlocked()===1);
  openForge();output.push($('forge').open,$('forgeSlots').children.length===2);$('forgeSave').onclick();output.push(!!storyLoadout);
- start(true);output.push($('introDialog').open);$('introNext').onclick();$('introSkip').onclick();output.push(playing,fighters[0].r.id==='raien',fighters[1].r.id==='ranji');
+ start(true);output.push($('introDialog').open,$('introP1').src===art.raien.portrait,$('introP2').src===art.ranji.portrait);$('introNext').onclick();$('introSkip').onclick();output.push(playing,fighters[0].r.id==='raien',fighters[1].r.id==='ranji');
  output.push(orbHits({x:200,y:40,r:10},{x:100,y:100},0,40));
  fighters[0].hp=100;fighters[1].hp=0;end();output.push(chapter===2,finished);
  chapter=5;fighters[0].hp=100;fighters[1].hp=0;end();output.push(storyComplete,chapter===6);
  `,context);
  const checks=vm.runInContext('output',context);
  assert.ok(checks.every(Boolean),JSON.stringify(checks));
+});
+
+test('all three Limit Break backgrounds render and cache at native resolution',async()=>{
+ const html=await gameSource(),source=html.slice(html.indexOf('const stageBackdropCache='),html.indexOf('function bar('));
+ let layers=0,draws=0,painted=0;
+ const gradient={addColorStop(){}};
+ const canvasContext={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},ellipse(){},stroke(){},fillRect(){painted++}};
+ const sandbox=vm.createContext({W:1100,H:620,stage:'sunset',ctx:{drawImage(layer,x,y){assert.equal(layer.width,1100);assert.equal(layer.height,620);assert.equal(x,0);assert.equal(y,0);draws++}},document:{createElement(type){assert.equal(type,'canvas');layers++;return {getContext:()=>canvasContext}}}});
+ vm.runInContext(source,sandbox);
+ vm.runInContext("for(const id of ['sunset','moon','ember']){stage=id;terrain();terrain()}",sandbox);
+ assert.equal(layers,3);assert.equal(draws,6);assert.ok(painted>0);
 });
