@@ -379,3 +379,19 @@ test('Athenyx browser sync migrates legacy saves, retries lost acknowledgements,
  const html=await fs.readFile(path.join(athenyxRoot,'index.html'),'utf8');assert.match(html,/src="cloud-save.js"/);assert.match(html,/id="saveNow"/);assert.match(html,/id="accountSaveStatus"/);
  new vm.Script(await fs.readFile(path.join(athenyxRoot,'cloud-save.js'),'utf8'));
 });
+
+test('Athenyx sync queues changes made while a save is in flight',async()=>{
+ const {createCloud}=require('../GadoGeometry_Part_01/games/athenyx/cloud-save.js');
+ const initial=Athenyx.initial();let record=null,posts=0,release,finished;
+ const gate=new Promise(resolve=>release=resolve),done=new Promise(resolve=>finished=resolve);
+ const request=async(method,packet)=>{
+  if(method==='GET')return {ok:true,status:200,json:async()=>({accountId:'test',scope:'scope',revision:null,state:null,allowLegacy:false})};
+  posts++;if(posts===1)await gate;
+  assert.equal(packet.baseRevision,record?.revision??null);record=structuredClone(packet);
+  return {ok:true,status:200,json:async()=>({revision:packet.revision})};
+ };
+ const sync=createCloud({request,storage:{getItem:()=>null,setItem:()=>{}},uuid:crypto.randomUUID,initial:Athenyx.initial,normalize:Athenyx.normalize,onStatus:s=>{if(posts===2&&s==='Progress saved to your account.')finished()}});
+ await sync.load('legacy','test');sync.change({...initial,gold:100});const first=sync.flush();
+ sync.change({...initial,gold:250});void sync.flush();release();await first;await done;
+ assert.equal(posts,2);assert.equal(record.state.gold,250);assert.equal(sync.isDirty(),false);
+});
