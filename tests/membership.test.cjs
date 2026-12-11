@@ -285,12 +285,20 @@ test('Athenyx reroll chamber shows HD selected warrior, actual before and after 
  const elements=new Map(),saved=new Map();
  class Element{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.styles={};this.style={setProperty:(k,v)=>this.styles[k]=v};const classes=new Set();this.classList={add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)}}append(...c){this.children.push(...c)}replaceChildren(...c){this.children=c}setAttribute(k,v){this.attrs[k]=v}}
  const doc={documentElement:new Element('html'),getElementById:id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id)},createElement:tag=>new Element(tag),querySelectorAll:()=>[]};
- const fixed={...Athenyx,reroll:(s,i,k)=>Athenyx.reroll(s,i,k,()=>.99)};
- const ctx=vm.createContext({window:{Athenyx:fixed},document:doc,localStorage:{setItem:(k,v)=>saved.set(k,v)}});
+ let allow=false,rolls=0,random=.99;const prompts=[];const fixed={...Athenyx,reroll:(s,i,k)=>{rolls++;return Athenyx.reroll(s,i,k,()=>random)}};
+ const ctx=vm.createContext({window:{Athenyx:fixed,confirm:m=>{prompts.push(m);return allow}},document:doc,localStorage:{setItem:(k,v)=>saved.set(k,v)}});
  const js=await fs.readFile(path.join(athenyxRoot,'game.js'),'utf8');vm.runInContext(js.replace(/\ninit\(\);\s*$/,''),ctx);
  vm.runInContext("key='fixture';state.gold=1000;state.characters[1].owned=true;render();applyReroll('gold')",ctx);
  assert.equal(elements.get('trainName').textContent,'Kale');assert.equal(elements.get('rerollPortrait').attrs['aria-label'],'Kale');assert.equal(elements.get('valueGold').textContent,'6 / 6');assert.equal(elements.get('rerollBefore').textContent,'1');assert.equal(elements.get('rerollAfter').textContent,'6');assert.equal(elements.get('chamberGold').textContent,'900');assert.equal(elements.get('rerollMessage').textContent,'Attribute increased. 100 gold used.');assert.equal(JSON.parse(saved.get('fixture')).characters[0].gold,6);
- vm.runInContext("applyReroll('gold')",ctx);assert.equal(elements.get('rerollMessage').textContent,'Attribute unchanged. 100 gold used.');
+ assert.equal(prompts.length,0);
+ const snapshot=saved.get('fixture');vm.runInContext("applyReroll('gold')",ctx);assert.equal(prompts.length,1);assert.match(prompts[0],/6\/6.*100 gold.*lower/);assert.equal(rolls,1);assert.equal(vm.runInContext('state.gold',ctx),900);assert.equal(saved.get('fixture'),snapshot);assert.equal(elements.get('valueGold').textContent,'6 / 6');
+ for(const kind of ['rate','affinity']){
+  vm.runInContext("state.characters[0]."+kind+"=6;render();applyReroll('"+kind+"')",ctx);assert.equal(vm.runInContext('state.characters[0].'+kind,ctx),6);assert.equal(vm.runInContext('state.gold',ctx),900);assert.equal(rolls,1);
+ }
+ assert.equal(prompts.length,3);
+ allow=true;vm.runInContext("applyReroll('gold')",ctx);assert.equal(prompts.length,4);assert.equal(rolls,2);assert.equal(elements.get('rerollMessage').textContent,'Attribute unchanged. 100 gold used.');
+ random=0;vm.runInContext("applyReroll('rate')",ctx);assert.equal(prompts.length,5);assert.equal(vm.runInContext('state.characters[0].rate',ctx),1);assert.equal(vm.runInContext('state.gold',ctx),700);
+ vm.runInContext("state.gold=0;applyReroll('affinity')",ctx);assert.equal(prompts.length,5);assert.equal(rolls,3);assert.equal(vm.runInContext('state.characters[0].affinity',ctx),6);assert.equal(elements.get('rerollMessage').textContent,'Not enough in-game resources.');random=.99;
  vm.runInContext("select(1)",ctx);assert.equal(elements.get('trainName').textContent,Athenyx.roster[1].name);assert.equal(elements.get('rerollPortrait').styles['--x'],'25%');assert.equal(elements.get('rerollComparison').hidden,true);assert.equal(elements.get('trainCharacter').value,'1');
  vm.runInContext("applyReroll('trait')",ctx);assert.equal(elements.get('rerollMessage').textContent,'Not enough in-game resources.');assert.equal(vm.runInContext('state.rerolls',ctx),0);
  vm.runInContext("state.rerolls=5;applyReroll('class')",ctx);assert.equal(elements.get('valueClass').textContent,'Archer');assert.equal(elements.get('chamberRerolls').textContent,'0');assert.equal(elements.get('rerollAfter').textContent,'Archer');
