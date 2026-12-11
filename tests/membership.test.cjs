@@ -86,6 +86,8 @@ test('original Limit Break campaign, dialogue and Ability Forge run in the brows
  openForge();output.push($('forge').open,$('forgeSlots').children.length===2);$('forgeSave').onclick();output.push(!!storyLoadout);
  start(true);output.push($('introDialog').open,$('introP1').src===art.raien.portrait,$('introP2').src===art.ranji.portrait);$('introNext').onclick();$('introSkip').onclick();output.push(playing,fighters[0].r.id==='raien',fighters[1].r.id==='ranji');
  output.push(orbHits({x:200,y:40,r:10},{x:100,y:100},0,40));
+ output.push(W===1400,H===760,GROUND===650,fighters[0].x===322,fighters[1].x===1078);
+ const high={x:-500,y:-500},low={x:2000,y:2000};clampFighter(high);clampFighter(low);output.push(high.x===125,high.y===245,low.x===1275,low.y===650,low.y-high.y>400);
  fighters[0].hp=100;fighters[1].hp=0;end();output.push(chapter===2,finished);
  chapter=5;fighters[0].hp=100;fighters[1].hp=0;end();output.push(storyComplete,chapter===6);
  `,context);
@@ -97,9 +99,17 @@ test('all three Limit Break backgrounds render and cache at native resolution',a
  const html=await gameSource(),source=html.slice(html.indexOf('const stageBackdropCache='),html.indexOf('function bar('));
  let layers=0,draws=0,painted=0;
  const gradient={addColorStop(){}};
- const canvasContext={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},ellipse(){},stroke(){},fillRect(){painted++}};
- const sandbox=vm.createContext({W:1100,H:620,stage:'sunset',ctx:{drawImage(layer,x,y){assert.equal(layer.width,1100);assert.equal(layer.height,620);assert.equal(x,0);assert.equal(y,0);draws++}},document:{createElement(type){assert.equal(type,'canvas');layers++;return {getContext:()=>canvasContext}}}});
+ const canvasContext={save(){},restore(){},scale(x,y){assert.equal(x,1400/1100);assert.equal(y,760/620)},createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},ellipse(){},stroke(){},fillRect(){painted++}};
+ const sandbox=vm.createContext({W:1400,H:760,stage:'sunset',ctx:{drawImage(layer,x,y){assert.equal(layer.width,1400);assert.equal(layer.height,760);assert.equal(x,0);assert.equal(y,0);draws++}},document:{createElement(type){assert.equal(type,'canvas');layers++;return {getContext:()=>canvasContext}}}});
  vm.runInContext(source,sandbox);
  vm.runInContext("for(const id of ['sunset','moon','ember']){stage=id;terrain();terrain()}",sandbox);
  assert.equal(layers,3);assert.equal(draws,6);assert.ok(painted>0);
+});
+
+test('expanded arena browser dimensions and aspect ratios agree',async()=>{
+ const html=await gameSource(),css=await fs.readFile(path.join(gameRoot,'style.css'),'utf8');
+ assert.match(html,/<canvas id="arena" width="1400" height="760"/);
+ assert.match(html,/1400 × 760/);
+ assert.match(css,/aspect-ratio:1400\/760/);
+ assert.doesNotMatch(css,/1100\s*\/\s*620/);
 });
