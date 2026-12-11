@@ -216,3 +216,43 @@ test('dedicated owner password reset keeps member profile intact and revokes pre
  assert.equal((await a.login('',regNext)).status,401);
  const stored=JSON.stringify([...a.map.values()]);assert.ok(!stored.includes(next)&&!stored.includes(regNext));
 });
+
+const athenyxRoot=path.join(gameRoot,'..','athenyx');
+const Athenyx=require('../GadoGeometry_Part_01/games/athenyx/engine.js');
+test('Athenyx original 17 warriors, income, banner costs and draw tables',()=>{
+ const E=Athenyx,s=E.initial();assert.equal(E.roster.length,17);
+ assert.equal(s.characters.filter(c=>c.owned).length,1);assert.equal(E.totalIncome(s),50);assert.equal(E.tick(s),50);
+ assert.equal(E.summon(s,'standard',1,()=>0),null);
+ s.gold=10000;
+ assert.deepEqual(E.summon(s,'standard',1,()=>0),[{i:1,isNew:true}]);assert.equal(s.gold,9500);
+ assert.deepEqual(E.summon(s,'standard',1,()=>0),[{i:1,isNew:false}]);assert.equal(s.gold,9000);
+ assert.equal(E.draw('standard',()=>.55),4);assert.equal(E.draw('special',()=>.55),9);
+ assert.equal(E.draw('special',()=>.55,true),4);
+ assert.equal(E.draw('standard',()=>.9992),15);
+ assert.equal(E.draw('standard',()=>.9996),16);
+ assert.equal(E.draw('standard',()=>.99995),-1);
+ assert.equal(E.summon(s,'special',10,()=>.91).length,10);assert.equal(s.gold,0);
+});
+test('Athenyx class and stat rerolls, save validation and reset',()=>{
+ const E=Athenyx,s=E.initial();s.gold=2000;s.rerolls=6;
+ assert.equal(E.reroll(s,1,'gold',()=>.999),null);
+ assert.equal(E.reroll(s,0,'trait',()=>.995),'Monarch');
+ assert.equal(E.reroll(s,0,'class',()=>.99),'Archer');assert.equal(s.rerolls,0);
+ assert.equal(E.reroll(s,0,'gold',()=>.99),6);assert.equal(E.reroll(s,0,'affinity',()=>.99),6);
+ assert.equal(E.reroll(s,0,'rate',()=>.7),2);
+ assert.equal(E.totalIncome(s),1350);
+ assert.equal(E.convert(s),true);assert.equal(s.gold,700);assert.equal(s.rerolls,1);
+ assert.deepEqual(E.normalize(JSON.parse(JSON.stringify(s))),s);
+ const corrupted=E.normalize({gold:-1,rerolls:Infinity,characters:Array(17).fill({owned:false,gold:99,trait:'bad'})});
+ assert.equal(corrupted.gold,0);assert.equal(corrupted.rerolls,0);assert.equal(corrupted.characters[0].owned,true);assert.equal(corrupted.characters[0].gold,1);
+ assert.equal(E.initial().gold,0);
+});
+test('Athenyx browser assets parse, sprite sheet has all dimensions, and game is protected',async()=>{
+ const html=await fs.readFile(path.join(athenyxRoot,'index.html'),'utf8');
+ for(const file of ['engine.js','portraits.js','game.js']){assert.ok(html.includes('src="'+file+'"'));new vm.Script(await fs.readFile(path.join(athenyxRoot,file),'utf8'))}
+ const c=vm.createContext({window:{}});vm.runInContext(await fs.readFile(path.join(athenyxRoot,'portraits.js'),'utf8'),c);
+ const buf=Buffer.from(c.window.ATHENYX_SPRITES.split(',')[1],'base64');assert.equal(buf.length,3616);assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.readUInt32LE(4)+8,buf.length);assert.equal(buf.toString('ascii',8,12),'WEBP');assert.equal(buf.readUInt16LE(26)&0x3fff,240);assert.equal(buf.readUInt16LE(28)&0x3fff,192);
+ const a=setup(),route='games/athenyx/index.html';assert.equal((await a.request(route)).status,303);
+ const oc=a.getCookie(await a.login(owner,ownerPassword));assert.equal((await a.request(route,{cookie:oc})).status,200);
+ const library=(await a.request('index.html',{cookie:oc})).body.toString();assert.ok(library.includes('/games/athenyx/index.html'));assert.ok(library.includes('/games/limit-break/index.html'));assert.ok(library.includes('/games/star-drift/index.html'));
+});
