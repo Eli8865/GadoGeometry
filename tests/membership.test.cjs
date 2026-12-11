@@ -118,7 +118,7 @@ test('account requests require explicit owner approval and never expose password
  const a=setup(),oc=a.getCookie(await a.login(owner,ownerPassword)),p='new-member-password-12345';
  const reg=await a.post('api/register',{id:'new_player',name:'New Player',password:p});
  assert.equal(reg.status,201);assert.equal(reg.body.status,'pending');assert.equal(reg.headers['set-cookie'],undefined);
- assert.equal((await a.login('new_player',p)).status,403);assert.equal((await a.login('',p)).status,403);
+ assert.equal((await a.login('new_player',p)).status,403);assert.equal((await a.login('',p)).status,401);
  assert.equal((await a.request('api/requests')).status,401);
  const pending=await a.request('api/requests',{cookie:oc});assert.equal(pending.status,200);assert.deepEqual(Object.keys(pending.body[0]).sort(),['id','name','requestedAt']);
  assert.equal((await a.request('api/members',{cookie:oc})).body.length,0);
@@ -128,6 +128,7 @@ test('account requests require explicit owner approval and never expose password
  assert.equal((await a.post('api/requests',{id:'new_player',action:'approve'},oc)).status,200);
  const mc=a.getCookie(await a.login('new_player',p));
  assert.equal((await a.request('api/session',{cookie:mc})).body.id,'new_player');
+ assert.equal((await a.login('',p)).status,401);
  assert.equal((await a.request('api/requests',{cookie:mc})).status,403);
  assert.equal((await a.post('api/requests',{id:'new_player',action:'reject'},mc)).status,403);
  const member=(await a.request('api/members',{cookie:oc})).body[0];assert.deepEqual(Object.keys(member).sort(),['greeting','id','name','role']);
@@ -135,6 +136,7 @@ test('account requests require explicit owner approval and never expose password
  assert.equal((await a.post('api/requests',{id:'reject_me',action:'reject'},oc)).status,200);
  assert.equal((await a.login('reject_me','rejected-password-1234')).status,401);
  assert.ok(!JSON.stringify([...a.map.values()]).includes(p));
+ const newPass='registered-new-password-4321';assert.equal((await a.post('api/password',{currentPassword:p,newPassword:newPass},mc)).status,200);assert.equal((await a.login('new_player',newPass,{ip:'127.0.0.2'})).status,200);
 });
 test('member password change and owner reset revoke old sessions and require correct current password',async()=>{
  const a=setup(),oc=a.getCookie(await a.login(owner,ownerPassword)),p='initial-member-password-1234',next='changed-member-password-1234',reset='owner-reset-password-1234';
