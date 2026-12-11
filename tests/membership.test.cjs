@@ -296,3 +296,21 @@ test('Athenyx reroll chamber shows HD selected warrior, actual before and after 
  vm.runInContext("state.rerolls=5;applyReroll('class')",ctx);assert.equal(elements.get('valueClass').textContent,'Archer');assert.equal(elements.get('chamberRerolls').textContent,'0');assert.equal(elements.get('rerollAfter').textContent,'Archer');
  vm.runInContext("clearRerollResult()",ctx);assert.equal(elements.get('rerollResult').dataset.shown,'false');assert.equal(elements.get('rerollComparison').hidden,true);
 });
+
+test('Athenyx roster uses icon-only discovered slots and never renders locked character identity or art',async()=>{
+ const html=await fs.readFile(path.join(athenyxRoot,'index.html'),'utf8');
+ for(const id of ['collectionProgress','collectionMeter','rosterTitle','characterPreview','selectedPortrait'])assert.ok(html.includes('id="'+id+'"'));
+ const elements=new Map(),saved=new Map();
+ class Element{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.styles={};this.style={setProperty:(k,v)=>this.styles[k]=v};const classes=new Set();this.classList={add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)}}append(...c){this.children.push(...c)}replaceChildren(...c){this.children=c}setAttribute(k,v){this.attrs[k]=v}}
+ const doc={documentElement:new Element('html'),getElementById:id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id)},createElement:tag=>new Element(tag),querySelectorAll:()=>[]};
+ const ctx=vm.createContext({window:{Athenyx},document:doc,localStorage:{setItem:(k,v)=>saved.set(k,v)}});
+ const js=await fs.readFile(path.join(athenyxRoot,'game.js'),'utf8');vm.runInContext(js.replace(/\ninit\(\);\s*$/,''),ctx);
+ vm.runInContext("key='fixture';render()",ctx);
+ let slots=elements.get('roster').children;assert.equal(slots.length,17);assert.equal(slots[0].children.length,1);assert.equal(slots[0].children[0].className,'sprite');assert.equal(slots[0].attrs['aria-label'],'Kale, Common');assert.equal(slots[0].attrs['aria-pressed'],'true');
+ for(const slot of slots.slice(1)){assert.equal(slot.disabled,true);assert.equal(slot.attrs['aria-label'],'Undiscovered warrior');assert.equal(slot.title,'Undiscovered warrior');assert.equal(slot.children.length,1);assert.equal(slot.children[0].className,'mystery-icon');assert.equal(slot.children[0].textContent,'?');assert.deepEqual(slot.children[0].styles,{});assert.equal(slot.onclick,undefined);assert.equal(slot.attrs['aria-pressed'],'false')}
+ assert.equal(elements.get('trainCharacter').children.length,1);assert.equal(elements.get('collectionProgress').textContent,'1 of 17 discovered');
+ vm.runInContext('select(16)',ctx);assert.equal(elements.get('selectedName').textContent,'Kale · Common');
+ vm.runInContext("state.characters[1].owned=true;render()",ctx);
+ slots=elements.get('roster').children;assert.equal(slots[1].children[0].className,'sprite');assert.notEqual(slots[1].disabled,true);assert.equal(elements.get('collectionProgress').textContent,'2 of 17 discovered');slots[1].onclick();assert.equal(elements.get('selectedName').textContent,Athenyx.roster[1].name+' · '+Athenyx.roster[1].tier);assert.equal(elements.get('selectedPortrait').styles['--x'],'25%');assert.equal(elements.get('roster').children[1].attrs['aria-pressed'],'true');assert.equal(elements.get('trainCharacter').children.length,2);
+ vm.runInContext("state=E.initial();selected=0;render()",ctx);assert.equal(elements.get('roster').children[1].children[0].className,'mystery-icon');assert.equal(elements.get('trainCharacter').children.length,1);
+});
