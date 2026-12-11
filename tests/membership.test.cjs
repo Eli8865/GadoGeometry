@@ -23,3 +23,38 @@ test('greeting edits, password reset, revocation and logout',async()=>{const a=s
 test('origin protection, invalid paths, unsupported methods',async()=>{const a=setup(),c=a.getCookie(await a.login(owner,ownerPassword));assert.equal((await a.post('api/logout',{},c,{origin:'https://other.invalid'})).status,403);assert.equal((await a.request('../package.json',{cookie:c})).status,404);assert.equal((await a.request('lib/membership.cjs',{cookie:c})).status,404);assert.equal((await a.request('index.html',{method:'PUT',cookie:c})).status,405);assert.equal((await a.post('api/members',{action:'remove',id:'__proto__'},c)).status,400)});
 test('login rate limit',async()=>{const a=setup();for(let i=0;i<10;i++)assert.equal((await a.login(owner,'incorrect-password')).status,401);assert.equal((await a.login(owner,ownerPassword)).status,429)});
 test('expired session denied',async()=>{const a=setup();const c=a.getCookie(await a.login(owner,ownerPassword));for(const [k,v] of a.map){if(k.includes('/sessions/'))v.data.exp=Date.now()-1}assert.equal((await a.request('api/session',{cookie:c})).status,401)});
+
+/* Browser game regression tests: validate the actual shipped animation manifest and loader. */
+const vm=require('node:vm');
+const gameRoot=path.join(__dirname,'..','GadoGeometry_Part_01','games','limit-break');
+async function gameSource(){return fs.readFile(path.join(gameRoot,'index.html'),'utf8')}
+test('Limit Break scripts parse and all 588 sprite files exist',async()=>{
+ const html=await gameSource(),scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+ for(const source of scripts)new vm.Script(source);
+ const art=JSON.parse(html.split('window.ART=')[1].split(';</script>')[0]);
+ const urls=[...new Set(JSON.stringify(art).match(/assets\/[a-f0-9]+\.webp/g))];
+ assert.equal(Object.keys(art).length,12);assert.equal(urls.length,588);
+ const remaining=new Set(urls.map(u=>u.split('/').pop()));
+ for(let i=1;i<=7;i++){const dir=path.join(__dirname,'..','GadoGeometry_Part_'+String(i).padStart(2,'0'),'games','limit-break','assets');for(const name of await fs.readdir(dir).catch(e=>{if(e.code==='ENOENT')return [];throw e}))remaining.delete(name)}
+ assert.deepEqual([...remaining],[]);
+});
+test('Limit Break keeps the last visible fighter while a new frame is loading or fails',async()=>{
+ const html=await gameSource(),source=html.slice(html.indexOf('const spriteQueue='),html.indexOf('function picture('));
+ class MockImage{constructor(){this.complete=false;this.naturalWidth=0;this.naturalHeight=0}set src(v){this.url=v}load(){this.complete=true;this.naturalWidth=100;this.naturalHeight=200;this.onload?.()}fail(){this.onerror?.()}}
+ const ctx=vm.createContext({Image:MockImage,images:new Map(),$:()=>null,setTimeout:()=>1,clearTimeout:()=>{}});
+ vm.runInContext(source,ctx);
+ const result=vm.runInContext(`
+ const f={},set={idle:['idle']},info={base:set,select:'select',portrait:'portrait'},clip=['idle','walk'];
+ const idle=image('idle');idle.load();
+ const a=spriteFor(f,info,set,clip,0);
+ const b=spriteFor(f,info,set,clip,1);
+ const walk=image('walk');walk.fail();
+ const c=spriteFor(f,info,set,clip,1);
+ walk.load();
+ const d=spriteFor(f,info,set,clip,1);
+ [a===idle,b===idle,c===idle,d===walk,f.lastSprite===walk]
+ `,ctx);
+ assert.equal(JSON.stringify(result),'[true,true,true,true,true]');
+ vm.runInContext("for(let i=0;i<40;i++)image('extra'+i)",ctx);
+ assert.equal(vm.runInContext('activeSpriteLoads<=MAX_SPRITE_LOADS&&spriteQueue.length>0',ctx),true);
+});
