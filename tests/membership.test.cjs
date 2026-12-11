@@ -276,3 +276,23 @@ test('Athenyx summoning hall uses intact original artwork and renders labeled re
  vm.runInContext('clearSummoningResults()',context);assert.equal(elements.get('resultSummary').textContent,'No results yet');assert.ok(elements.get('results').classList.contains('empty-results'));
  const a=setup();assert.equal((await a.request('games/athenyx/summoning-art.js')).status,303);const c=a.getCookie(await a.login(owner,ownerPassword));assert.equal((await a.request('games/athenyx/summoning-art.js',{cookie:c})).status,200);
 });
+
+test('Athenyx reroll chamber shows HD selected warrior, actual before and after values, costs and reset',async()=>{
+ const html=await fs.readFile(path.join(athenyxRoot,'index.html'),'utf8');
+ for(const id of ['chamberTitle','chamberGold','chamberRerolls','rerollPortrait','trainName','trainTier','trainCharacter','trainInfo','trainStats','trainIncome','valueTrait','valueClass','valueGold','valueRate','valueAffinity','convert','rerollResult','rerollBefore','rerollAfter','rerollMessage'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.match(html,/#training\{[^}]*var\(--hall-art\)/);assert.match(html,/@media\(prefers-reduced-motion:reduce\)/);
+ for(const kind of ['trait','class','gold','rate','affinity'])assert.equal((html.match(new RegExp('data-kind="'+kind+'"','g'))||[]).length,1);
+ const elements=new Map(),saved=new Map();
+ class Element{constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.styles={};this.style={setProperty:(k,v)=>this.styles[k]=v};const classes=new Set();this.classList={add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)}}append(...c){this.children.push(...c)}replaceChildren(...c){this.children=c}setAttribute(k,v){this.attrs[k]=v}}
+ const doc={documentElement:new Element('html'),getElementById:id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id)},createElement:tag=>new Element(tag),querySelectorAll:()=>[]};
+ const fixed={...Athenyx,reroll:(s,i,k)=>Athenyx.reroll(s,i,k,()=>.99)};
+ const ctx=vm.createContext({window:{Athenyx:fixed},document:doc,localStorage:{setItem:(k,v)=>saved.set(k,v)}});
+ const js=await fs.readFile(path.join(athenyxRoot,'game.js'),'utf8');vm.runInContext(js.replace(/\ninit\(\);\s*$/,''),ctx);
+ vm.runInContext("key='fixture';state.gold=1000;state.characters[1].owned=true;render();applyReroll('gold')",ctx);
+ assert.equal(elements.get('trainName').textContent,'Kale');assert.equal(elements.get('rerollPortrait').attrs['aria-label'],'Kale');assert.equal(elements.get('valueGold').textContent,'6 / 6');assert.equal(elements.get('rerollBefore').textContent,'1');assert.equal(elements.get('rerollAfter').textContent,'6');assert.equal(elements.get('chamberGold').textContent,'900');assert.equal(elements.get('rerollMessage').textContent,'Attribute increased. 100 gold used.');assert.equal(JSON.parse(saved.get('fixture')).characters[0].gold,6);
+ vm.runInContext("applyReroll('gold')",ctx);assert.equal(elements.get('rerollMessage').textContent,'Attribute unchanged. 100 gold used.');
+ vm.runInContext("select(1)",ctx);assert.equal(elements.get('trainName').textContent,Athenyx.roster[1].name);assert.equal(elements.get('rerollPortrait').styles['--x'],'25%');assert.equal(elements.get('rerollComparison').hidden,true);assert.equal(elements.get('trainCharacter').value,'1');
+ vm.runInContext("applyReroll('trait')",ctx);assert.equal(elements.get('rerollMessage').textContent,'Not enough in-game resources.');assert.equal(vm.runInContext('state.rerolls',ctx),0);
+ vm.runInContext("state.rerolls=5;applyReroll('class')",ctx);assert.equal(elements.get('valueClass').textContent,'Archer');assert.equal(elements.get('chamberRerolls').textContent,'0');assert.equal(elements.get('rerollAfter').textContent,'Archer');
+ vm.runInContext("clearRerollResult()",ctx);assert.equal(elements.get('rerollResult').dataset.shown,'false');assert.equal(elements.get('rerollComparison').hidden,true);
+});
