@@ -53,7 +53,14 @@ function showRerollResult(kind,before,after){
 }
 function applyReroll(kind){
  if(!Object.hasOwn(attributeNames,kind))return;
- const before=state.characters[selected][kind],after=E.reroll(state,selected,kind);
+ const before=state.characters[selected][kind];
+ if(['gold','rate','affinity'].includes(kind)&&before===6){
+  if(state.gold<100){clearRerollResult();$('rerollMessage').textContent='Not enough in-game resources.';return}
+  if(!window.confirm(E.roster[selected].name+' already has a maximum '+attributeNames[kind]+' of 6/6. Rerolling costs 100 gold and may lower this stat. Do you want to continue?')){
+   say('Reroll canceled. Your 6/6 stat and gold are unchanged.');return
+  }
+ }
+ const after=E.reroll(state,selected,kind);
  if(after===null){clearRerollResult();$('rerollMessage').textContent='Not enough in-game resources.';return}
  save();render();showRerollResult(kind,before,after);say('');
 }
