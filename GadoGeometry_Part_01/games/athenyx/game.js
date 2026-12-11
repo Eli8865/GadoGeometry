@@ -8,7 +8,28 @@ function changeTab(name){tab=name;for(const id of ['collection','summoning','tra
 function select(i){if(!state.characters[i]?.owned){say('This warrior is not unlocked yet.');return}if(selected!==i)clearRerollResult();selected=i;render();say('')}
 function renderWallet(){$('gold').textContent=$('hallGold').textContent=$('chamberGold').textContent=fmt(state.gold);$('rerolls').textContent=$('chamberRerolls').textContent=fmt(state.rerolls);$('owned').textContent=state.characters.filter(c=>c.owned).length+' / 17';$('income').textContent='+'+fmt(E.totalIncome(state))+' / 4s';for(const b of document.querySelectorAll('[data-banner]'))b.disabled=state.gold<E.prices[b.dataset.banner][+b.dataset.count];for(const b of document.querySelectorAll('[data-kind]'))b.disabled=b.dataset.kind==='trait'?state.rerolls<1:b.dataset.kind==='class'?state.rerolls<5:state.gold<100;$('convert').disabled=state.gold<1000}
 function render(){renderWallet();const c=state.characters[selected],r=E.roster[selected];sprite($('selectedPortrait'),selected);$('selectedPortrait').setAttribute('role','img');$('selectedPortrait').setAttribute('aria-label',r.name);$('selectedName').textContent=r.name+' · '+r.tier;$('selectedTrait').textContent=c.class+' / '+c.trait;$('selectedIncome').textContent=fmt(E.income(c,selected))+' gold per roster tick';$('selectedStats').replaceChildren();for(const [label,value] of [['Gold',c.gold],['Rate',c.rate],['Affinity',c.affinity]]){const cell=document.createElement('div'),small=document.createElement('small'),strong=document.createElement('strong');small.textContent=label;strong.textContent=value;cell.append(small,strong);$('selectedStats').append(cell)}
- $('roster').replaceChildren();$('trainCharacter').replaceChildren();E.roster.forEach((r,i)=>{const char=state.characters[i],b=document.createElement('button'),art=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');b.type='button';b.className='hero'+(char.owned?'':' locked');b.setAttribute('aria-pressed',String(selected===i));b.setAttribute('aria-label',r.name+', '+r.tier+(char.owned?', unlocked':', locked'));art.className='sprite';sprite(art,i);b.style.setProperty('--rarity',rarity[r.tier]);name.textContent=r.name;meta.textContent=r.tier+(char.owned?'':' · Locked');b.append(art,name,meta);b.onclick=()=>select(i);$('roster').append(b);if(char.owned){const o=document.createElement('option');o.value=String(i);o.textContent=r.name+' · '+r.tier;$('trainCharacter').append(o)}});$('trainCharacter').value=String(selected);renderChamber(c,r);
+ renderCollectionIcons();renderChamber(c,r);
+}
+function renderCollectionIcons(){
+ const count=state.characters.filter(c=>c.owned).length;
+ $('collectionProgress').textContent=count+' of '+E.roster.length+' discovered';
+ $('collectionMeter').style.setProperty('--completion',(100*count/E.roster.length)+'%');
+ $('roster').replaceChildren();$('trainCharacter').replaceChildren();
+ E.roster.forEach((r,i)=>{
+  const char=state.characters[i],b=document.createElement('button');b.type='button';b.className='hero'+(char.owned?'':' locked');
+  b.setAttribute('aria-pressed',String(char.owned&&selected===i));
+  if(!char.owned){
+   b.disabled=true;b.setAttribute('aria-label','Undiscovered warrior');b.title='Undiscovered warrior';
+   const mystery=document.createElement('span');mystery.className='mystery-icon';mystery.textContent='?';mystery.setAttribute('aria-hidden','true');b.append(mystery);
+  }else{
+   b.setAttribute('aria-label',r.name+', '+r.tier);b.title=r.name+' · '+r.tier;
+   const art=document.createElement('span');art.className='sprite';art.setAttribute('aria-hidden','true');sprite(art,i);b.style.setProperty('--rarity',rarity[r.tier]);b.append(art);
+   b.onclick=()=>{select(i);if(typeof window.matchMedia==='function'&&window.matchMedia('(max-width:760px)').matches){$('characterPreview').scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+   const o=document.createElement('option');o.value=String(i);o.textContent=r.name+' · '+r.tier;$('trainCharacter').append(o);
+  }
+  $('roster').append(b);
+ });
+ $('trainCharacter').value=String(selected);
 }
 const attributeNames={trait:'Trait',class:'Class',gold:'Gold stat',rate:'Rate stat',affinity:'Affinity'};
 function renderChamber(c,r){
