@@ -188,3 +188,31 @@ test('real Blob adapter accepts weak read ETags and retains conditional writes',
  await assert.rejects(store.write('membership/v1/members.json',{},old.etag),e=>e.conflict===true);
  assert.equal((await store.read('membership/v1/members.json')).data.newplayer.name,'Edited Player');
 });
+
+test('dedicated owner password reset keeps member profile intact and revokes previous login',async()=>{
+ const a=setup(),oc=a.getCookie(await a.login(owner,ownerPassword));
+ const old='legacy-member-password-123',next='replacement-member-password-123',reg='registered-member-password-123',regNext='registered-replacement-123';
+ await a.post('api/members',{action:'save',id:'legacy',name:'Legacy Player',greeting:'Custom greeting',password:old},oc);
+ const mc=a.getCookie(await a.login('',old));
+ const reset=(id,password,cookie=oc)=>a.post('api/members',{action:'reset-password',id,password},cookie);
+ assert.equal((await reset('legacy',next,mc)).status,403);
+ assert.equal((await reset('legacy',next,'')).status,401);
+ assert.equal((await reset('legacy','short')).status,400);
+ assert.equal((await reset('legacy',old)).status,400);
+ assert.equal((await reset('legacy',ownerPassword)).status,409);
+ assert.equal((await reset('missing',next)).status,404);
+ const result=await reset('legacy',next);assert.equal(result.status,200);
+ assert.deepEqual(result.body.find(m=>m.id==='legacy'),{id:'legacy',name:'Legacy Player',greeting:'Custom greeting',role:'member'});
+ assert.equal((await a.request('api/session',{cookie:mc})).status,401);
+ assert.equal((await a.login('',old)).status,401);assert.equal((await a.login('',next)).status,200);
+ await a.post('api/register',{id:'registered',name:'Registered',password:reg});
+ assert.equal((await reset('registered',regNext)).status,409);
+ assert.equal((await a.post('api/requests',{action:'approve',id:'registered'},oc)).status,200);
+ const rc=a.getCookie(await a.login('registered',reg));
+ assert.equal((await reset('registered',regNext)).status,200);
+ assert.equal((await a.request('api/session',{cookie:rc})).status,401);
+ assert.equal((await a.login('registered',reg)).status,401);
+ assert.equal((await a.login('registered',regNext)).status,200);
+ assert.equal((await a.login('',regNext)).status,401);
+ const stored=JSON.stringify([...a.map.values()]);assert.ok(!stored.includes(next)&&!stored.includes(regNext));
+});
