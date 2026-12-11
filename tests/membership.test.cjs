@@ -113,3 +113,46 @@ test('expanded arena browser dimensions and aspect ratios agree',async()=>{
  assert.match(css,/aspect-ratio:1400\/760/);
  assert.doesNotMatch(css,/1100\s*\/\s*620/);
 });
+
+test('account requests require explicit owner approval and never expose password hashes',async()=>{
+ const a=setup(),oc=a.getCookie(await a.login(owner,ownerPassword)),p='new-member-password-12345';
+ const reg=await a.post('api/register',{id:'new_player',name:'New Player',password:p});
+ assert.equal(reg.status,201);assert.equal(reg.body.status,'pending');assert.equal(reg.headers['set-cookie'],undefined);
+ assert.equal((await a.login('new_player',p)).status,403);assert.equal((await a.login('',p)).status,403);
+ assert.equal((await a.request('api/requests')).status,401);
+ const pending=await a.request('api/requests',{cookie:oc});assert.equal(pending.status,200);assert.deepEqual(Object.keys(pending.body[0]).sort(),['id','name','requestedAt']);
+ assert.equal((await a.request('api/members',{cookie:oc})).body.length,0);
+ assert.equal((await a.post('api/members',{action:'save',id:'new_player',name:'Bypass'},oc)).status,409);
+ assert.equal((await a.post('api/register',{id:'NEW_PLAYER',name:'Duplicate',password:'another-password-1234'})).status,409);
+ assert.equal((await a.post('api/register',{id:'constructor',name:'Invalid',password:'another-password-1234'})).status,400);
+ assert.equal((await a.post('api/requests',{id:'new_player',action:'approve'},oc)).status,200);
+ const mc=a.getCookie(await a.login('new_player',p));
+ assert.equal((await a.request('api/session',{cookie:mc})).body.id,'new_player');
+ assert.equal((await a.request('api/requests',{cookie:mc})).status,403);
+ assert.equal((await a.post('api/requests',{id:'new_player',action:'reject'},mc)).status,403);
+ const member=(await a.request('api/members',{cookie:oc})).body[0];assert.deepEqual(Object.keys(member).sort(),['greeting','id','name','role']);
+ assert.equal((await a.post('api/register',{id:'reject_me',name:'Rejected',password:'rejected-password-1234'})).status,201);
+ assert.equal((await a.post('api/requests',{id:'reject_me',action:'reject'},oc)).status,200);
+ assert.equal((await a.login('reject_me','rejected-password-1234')).status,401);
+ assert.ok(!JSON.stringify([...a.map.values()]).includes(p));
+});
+test('member password change and owner reset revoke old sessions and require correct current password',async()=>{
+ const a=setup(),oc=a.getCookie(await a.login(owner,ownerPassword)),p='initial-member-password-1234',next='changed-member-password-1234',reset='owner-reset-password-1234';
+ await a.post('api/members',{action:'save',id:'player',name:'Player',password:p},oc);
+ const mc=a.getCookie(await a.login('player',p)),mc2=a.getCookie(await a.login('',p));
+ assert.equal((await a.post('api/password',{currentPassword:'incorrect-password',newPassword:next},mc)).status,403);
+ assert.equal((await a.post('api/password',{currentPassword:p,newPassword:ownerPassword},mc)).status,409);
+ assert.equal((await a.post('api/password',{currentPassword:p,newPassword:next},mc,{origin:'https://other.invalid'})).status,403);
+ assert.equal((await a.post('api/password',{currentPassword:p,newPassword:next},mc)).status,200);
+ assert.equal((await a.request('api/session',{cookie:mc})).status,401);
+ assert.equal((await a.request('api/session',{cookie:mc2})).status,401);
+ assert.equal((await a.login('player',p)).status,401);
+ const fresh=a.getCookie(await a.login('player',next));
+ assert.equal((await a.post('api/members',{action:'save',id:'player',name:'Player',password:reset},oc)).status,200);
+ assert.equal((await a.request('api/session',{cookie:fresh})).status,401);
+ assert.equal((await a.login('',reset)).status,200);
+ assert.ok(!JSON.stringify([...a.map.values()]).includes(reset));
+});
+test('registration, account settings and owner dashboard scripts parse',async()=>{
+ for(const page of ['login.html','account.html','admin.html']){const html=await fs.readFile(path.join(gameRoot,'..','..',page),'utf8');for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);}
+});
